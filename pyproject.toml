@@ -23,6 +23,10 @@ dependencies = [
     "mediapipe>=0.10.14",
 ]
 
+[project.urls]
+Homepage = "https://github.com/xiaoxiaostudy/talkbeauty"
+Repository = "https://github.com/xiaoxiaostudy/talkbeauty"
+
 [project.scripts]
 talkbeauty = "talkbeauty.cli:main"
 

@@ -12,7 +12,7 @@
 
 ```text
 请帮我安装并配置 talkbeauty 口播美颜工具：
-1. git clone https://github.com/<GitHub用户名>/talkbeauty.git 并进入目录
+1. git clone https://github.com/xiaoxiaostudy/talkbeauty.git 并进入目录
 2. 创建虚拟环境并安装：python3 -m venv .venv && source .venv/bin/activate && pip install .
    （如果系统没有 ffmpeg，请先帮我安装 ffmpeg）
 3. 用我的一段口播原片启动调参页面：talkbeauty tune <我的口播原片.mp4>
@@ -21,7 +21,7 @@
    以后我发给你任何口播原片，都先运行 talkbeauty apply <原片.mp4> <美颜后.mp4> 一键套用我的专属美颜参数，再进入后续剪辑。
 ```
 
-> 把 `<GitHub用户名>` 换成实际的仓库地址；如果你已经把视频路径告诉 AI，它会自动替换 `<我的口播原片.mp4>`。
+> 如果你已经把视频路径告诉 AI，它会自动替换 `<我的口播原片.mp4>`。
 
 ---
 
@@ -40,7 +40,7 @@
 需要 **Python ≥ 3.10** 和 **ffmpeg**（macOS：`brew install ffmpeg`；Ubuntu/Debian：`sudo apt install ffmpeg`）。
 
 ```bash
-git clone https://github.com/<GitHub用户名>/talkbeauty.git
+git clone https://github.com/xiaoxiaostudy/talkbeauty.git
 cd talkbeauty
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -51,7 +51,7 @@ talkbeauty --help
 也可以直接从 Git 安装：
 
 ```bash
-pip install "git+https://github.com/<GitHub用户名>/talkbeauty.git"
+pip install "git+https://github.com/xiaoxiaostudy/talkbeauty.git"
 ```
 
 MediaPipe 人脸关键点模型 `face_landmarker.task`（约 3.7 MB）已打包在 `src/talkbeauty/models/` 内，安装后**无需联网下载**，国内网络也不会卡在 Google 存储下载上。
