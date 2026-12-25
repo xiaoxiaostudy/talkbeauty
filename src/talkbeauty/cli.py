@@ -61,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="talkbeauty",
         description="Lightweight talking-head video beauty & filter CLI with AI auto-tuning, a web tuning UI and saved user profiles.",
     )
-    parser.add_argument("--version", action="version", version="talkbeauty 0.2.0")
+    parser.add_argument("--version", action="version", version="talkbeauty 0.3.0")
     sub = parser.add_subparsers(dest="command", required=True)
 
     # 1. analyze
@@ -74,6 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_an.add_argument("--out-json", dest="out_json", default=None, help="Save JSON analysis report to path")
     p_an.add_argument("--preview", default=None, help="Save Before/After comparison image (e.g. preview.jpg)")
     p_an.add_argument("--model", default=None, help="Optional path to face_landmarker.task")
+    p_an.add_argument("--lang", choices=["zh", "en"], default="zh", help="Language of diagnosis text: zh (default) or en")
     _add_param_args(p_an)
 
     # 2. process
@@ -119,6 +120,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_tu.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1, local only)")
     p_tu.add_argument("--no-browser", action="store_true", help="Do not open the browser automatically")
     p_tu.add_argument("--model", default=None, help="Optional path to face_landmarker.task")
+    p_tu.add_argument(
+        "--lang",
+        choices=["auto", "en", "zh"],
+        default="auto",
+        help="Initial UI language: auto (browser language / saved choice, default), en, or zh",
+    )
 
     # 5. apply (one-click remembered profile)
     p_ap = sub.add_parser("apply", help="One-click apply your saved beauty profile to a video")
@@ -258,6 +265,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             host=args.host,
             open_browser=not args.no_browser,
             model_path=args.model,
+            lang=args.lang,
         )
 
     if args.command == "analyze":
@@ -269,6 +277,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             preview_path=args.preview,
             overrides=overrides,
             model_path=args.model,
+            lang=args.lang,
         )
         _print(report)
         return 0

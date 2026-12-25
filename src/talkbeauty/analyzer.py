@@ -15,6 +15,19 @@ import numpy as np
 from .beauty import apply_face_beauty
 from .color import apply_color_grade
 from .config import BeautyParams, PRESET_DESCRIPTIONS, get_preset
+
+PRESET_DESCRIPTIONS_EN: Dict[str, str] = {
+    "natural": "Natural clear: light smoothing + de-shine + subtle brightening + natural skin tone (everyday default)",
+    "warm": "Warm knowledge-creator: soft warm light + fine texture + low-contrast cinematic feel",
+    "cool": "Cool minimal: clean cool-white skin + crisp highlights + sharp contrast",
+    "bright": "Brighten in low light: designed for dim, yellowish indoor footage",
+}
+
+
+def preset_description(name: str, lang: str = "zh") -> str:
+    if normalize_lang(lang) == "en":
+        return PRESET_DESCRIPTIONS_EN.get(name, PRESET_DESCRIPTIONS.get(name, ""))
+    return PRESET_DESCRIPTIONS.get(name, "")
 from .landmarks import FaceTracker
 from .masks import build_skin_mask, compute_face_roi
 
@@ -96,7 +109,20 @@ def _measure_frame(
     )
 
 
-def _recommend_params(avg: Dict[str, float]) -> Tuple[str, BeautyParams, List[str]]:
+def normalize_lang(lang: Optional[str]) -> str:
+    """Return 'en' or 'zh' (default zh for backward compatibility)."""
+    if not lang:
+        return "zh"
+    lang = str(lang).strip().lower()
+    return "en" if lang.startswith("en") else "zh"
+
+
+def _recommend_params(
+    avg: Dict[str, float],
+    lang: str = "zh",
+) -> Tuple[str, BeautyParams, List[str]]:
+    lang = normalize_lang(lang)
+    en = lang == "en"
     luma = avg["face_luma"]
     temp = avg["color_temp_bias"]
     shine = avg["shine_ratio"]
@@ -108,16 +134,28 @@ def _recommend_params(avg: Dict[str, float]) -> Tuple[str, BeautyParams, List[st
     # 1. Choose base preset
     if luma < 122.0:
         preset_name = "bright"
-        diagnosis.append(f"人脸亮度偏暗 (face_luma={luma:.1f}/255)，选用 bright 预设提气色并拉亮暗部。")
+        diagnosis.append(
+            f"Face looks underexposed (face_luma={luma:.1f}/255); using the bright preset to lift shadows and add vitality."
+            if en else f"人脸亮度偏暗 (face_luma={luma:.1f}/255)，选用 bright 预设提气色并拉亮暗部。"
+        )
     elif temp > 0.28 and luma >= 132.0:
         preset_name = "cool"
-        diagnosis.append(f"室内光线偏黄暖 (color_temp_bias={temp:+.2f})，选用 cool 预设中和黄气。")
+        diagnosis.append(
+            f"Indoor light is warm/yellow (color_temp_bias={temp:+.2f}); using the cool preset to neutralize the yellow cast."
+            if en else f"室内光线偏黄暖 (color_temp_bias={temp:+.2f})，选用 cool 预设中和黄气。"
+        )
     elif temp < -0.22:
         preset_name = "warm"
-        diagnosis.append(f"画面色调偏冷 (color_temp_bias={temp:+.2f})，选用 warm 预设增加柔和暖调。")
+        diagnosis.append(
+            f"The image leans cool (color_temp_bias={temp:+.2f}); using the warm preset for a softer, warmer tone."
+            if en else f"画面色调偏冷 (color_temp_bias={temp:+.2f})，选用 warm 预设增加柔和暖调。"
+        )
     else:
         preset_name = "natural"
-        diagnosis.append(f"原片光线与肤色整体均衡 (face_luma={luma:.1f}, temp={temp:+.2f})，选用 natural 清透预设。")
+        diagnosis.append(
+            f"Lighting and skin tone are well balanced (face_luma={luma:.1f}, temp={temp:+.2f}); using the natural clear preset."
+            if en else f"原片光线与肤色整体均衡 (face_luma={luma:.1f}, temp={temp:+.2f})，选用 natural 清透预设。"
+        )
 
     base = get_preset(preset_name)
     overrides: Dict[str, Any] = {}
@@ -128,27 +166,46 @@ def _recommend_params(avg: Dict[str, float]) -> Tuple[str, BeautyParams, List[st
     tuned_exp = float(np.clip(luma_gap * 0.65, -0.18, 0.36))
     overrides["exposure"] = round(tuned_exp, 3)
     if tuned_exp >= 0.12:
-        diagnosis.append(f"提高曝光 exposure={tuned_exp:+.2f}，让面部更通透。")
+        diagnosis.append(
+            f"Raising exposure to {tuned_exp:+.2f} for a brighter, clearer face."
+            if en else f"提高曝光 exposure={tuned_exp:+.2f}，让面部更通透。"
+        )
     elif tuned_exp <= -0.08:
-        diagnosis.append(f"原片略过曝，轻微回调 exposure={tuned_exp:+.2f} 防止高光溢出。")
+        diagnosis.append(
+            f"Slightly overexposed; easing exposure back to {tuned_exp:+.2f} to protect highlights."
+            if en else f"原片略过曝，轻微回调 exposure={tuned_exp:+.2f} 防止高光溢出。"
+        )
 
     # 3. Fine-tune warmth
     tuned_warmth = float(np.clip(-temp * 0.38, -0.24, 0.22))
     overrides["warmth"] = round(tuned_warmth, 3)
     if abs(tuned_warmth) >= 0.06:
-        direction = "微冷调去黄" if tuned_warmth < 0 else "微暖调提气色"
-        diagnosis.append(f"色温微调 warmth={tuned_warmth:+.2f}（{direction}）。")
+        if en:
+            direction = "slightly cooler to remove yellow" if tuned_warmth < 0 else "slightly warmer for a healthier look"
+            diagnosis.append(f"Fine-tuning color temperature: warmth={tuned_warmth:+.2f} ({direction}).")
+        else:
+            direction = "微冷调去黄" if tuned_warmth < 0 else "微暖调提气色"
+            diagnosis.append(f"色温微调 warmth={tuned_warmth:+.2f}（{direction}）。")
 
     # 4. Fine-tune deshine
     if shine >= 0.09:
         tuned_deshine = float(np.clip(0.45 + (shine - 0.09) * 2.2, 0.45, 0.78))
-        diagnosis.append(f"检测到面部明显高光反光 (shine_ratio={shine:.2%})，加强去油光 deshine={tuned_deshine:.2f}。")
+        diagnosis.append(
+            f"Noticeable specular shine on the face (shine_ratio={shine:.2%}); strengthening de-shine to deshine={tuned_deshine:.2f}."
+            if en else f"检测到面部明显高光反光 (shine_ratio={shine:.2%})，加强去油光 deshine={tuned_deshine:.2f}。"
+        )
     elif shine >= 0.035:
         tuned_deshine = float(np.clip(0.32 + (shine - 0.035) * 2.2, 0.32, 0.50))
-        diagnosis.append(f"T 区轻度油光 (shine_ratio={shine:.2%})，设置适度去油光 deshine={tuned_deshine:.2f}。")
+        diagnosis.append(
+            f"Mild shine in the T-zone (shine_ratio={shine:.2%}); applying moderate de-shine, deshine={tuned_deshine:.2f}."
+            if en else f"T 区轻度油光 (shine_ratio={shine:.2%})，设置适度去油光 deshine={tuned_deshine:.2f}。"
+        )
     else:
         tuned_deshine = 0.25
-        diagnosis.append(f"面部反光较少 (shine_ratio={shine:.2%})，保持轻度 deshine={tuned_deshine:.2f}。")
+        diagnosis.append(
+            f"Little facial shine (shine_ratio={shine:.2%}); keeping light de-shine, deshine={tuned_deshine:.2f}."
+            if en else f"面部反光较少 (shine_ratio={shine:.2%})，保持轻度 deshine={tuned_deshine:.2f}。"
+        )
     overrides["deshine"] = round(tuned_deshine, 3)
 
     # 5. Fine-tune smooth & blemish (bounded so skin stays natural, never plastic)
@@ -157,6 +214,11 @@ def _recommend_params(avg: Dict[str, float]) -> Tuple[str, BeautyParams, List[st
     overrides["blemish"] = round(tuned_blemish, 3)
     overrides["smooth"] = round(tuned_smooth, 3)
     diagnosis.append(
+        (
+            f"Mid-frequency skin blemish score is {blemish:.2f}; matching natural smoothing smooth={tuned_smooth:.2f} "
+            f"and blemish removal blemish={tuned_blemish:.2f} (skin texture preserved)."
+        )
+        if en else
         f"皮肤中频瑕疵度 blemish_score={blemish:.2f}，匹配自然磨皮 smooth={tuned_smooth:.2f}、去痘去瑕 blemish={tuned_blemish:.2f}（保留皮肤纹理）。"
     )
 
@@ -169,10 +231,16 @@ def _recommend_params(avg: Dict[str, float]) -> Tuple[str, BeautyParams, List[st
     # 7. Contrast
     if contrast < 0.45:
         tuned_contrast = 0.10
-        diagnosis.append(f"原片对比度偏灰平 (contrast_score={contrast:.2f})，微提 contrast=+0.10 增强立体感。")
+        diagnosis.append(
+            f"Contrast is flat (contrast_score={contrast:.2f}); nudging contrast to +0.10 for more depth."
+            if en else f"原片对比度偏灰平 (contrast_score={contrast:.2f})，微提 contrast=+0.10 增强立体感。"
+        )
     elif contrast > 0.82:
         tuned_contrast = -0.06
-        diagnosis.append(f"原片明暗反差较大 (contrast_score={contrast:.2f})，柔化 contrast=-0.06。")
+        diagnosis.append(
+            f"Contrast is quite strong (contrast_score={contrast:.2f}); softening contrast to -0.06."
+            if en else f"原片明暗反差较大 (contrast_score={contrast:.2f})，柔化 contrast=-0.06。"
+        )
     else:
         tuned_contrast = base.contrast
     overrides["contrast"] = round(tuned_contrast, 3)
@@ -269,6 +337,7 @@ def analyze_video(
     preview_path: Optional[str | Path] = None,
     overrides: Optional[Dict[str, Any]] = None,
     model_path: Optional[str | Path] = None,
+    lang: str = "zh",
 ) -> Dict[str, Any]:
     """Sample frames from input video, measure skin metrics, recommend tuned params & render preview."""
     in_path = Path(input_path)
@@ -344,9 +413,14 @@ def analyze_video(
             "faces_sampled": 0,
             "metrics": {},
             "recommended_preset": "natural",
-            "preset_description": PRESET_DESCRIPTIONS["natural"],
+            "preset_description": preset_description("natural", lang),
             "params": params.to_dict(),
-            "diagnosis": ["抽样帧中未检测到清晰正脸，已回退到默认 natural 轻度参数。"],
+            "diagnosis": [
+                "No clear frontal face was detected in the sampled frames; falling back to the default light natural settings."
+                if normalize_lang(lang) == "en"
+                else "抽样帧中未检测到清晰正脸，已回退到默认 natural 轻度参数。"
+            ],
+            "lang": normalize_lang(lang),
             "preview_path": None,
         }
     else:
@@ -358,7 +432,7 @@ def analyze_video(
             "contrast_score": round(float(np.mean([m.contrast_score for m in metrics_list])), 4),
             "face_width_ratio": round(float(np.mean([m.face_width_ratio for m in metrics_list])), 4),
         }
-        preset_name, params, diagnosis = _recommend_params(avg_metrics)
+        preset_name, params, diagnosis = _recommend_params(avg_metrics, lang=lang)
         if overrides:
             params = params.with_overrides(overrides)
 
@@ -380,7 +454,8 @@ def analyze_video(
             "faces_sampled": len(metrics_list),
             "metrics": avg_metrics,
             "recommended_preset": preset_name,
-            "preset_description": PRESET_DESCRIPTIONS[preset_name],
+            "preset_description": preset_description(preset_name, lang),
+            "lang": normalize_lang(lang),
             "params": params.to_dict(),
             "diagnosis": diagnosis,
             "preview_path": saved_preview,

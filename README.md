@@ -1,43 +1,53 @@
-# talkbeauty — 口播视频轻量美颜套件（网页调参 + 记住专属配置 + AI 一键套用）
+# talkbeauty — Talking-head Beauty CLI + Visual Tuning UI for AI Agents
 
-> **talkbeauty** is a lightweight, CPU-only talking-head beauty & filter toolkit for AI-agent video editing pipelines. Tune your look once on a local web page with a draggable Before/After split slider, save it as your personal profile (`~/.talkbeauty/`), and from then on your AI applies it to every raw clip with one command: `talkbeauty apply input.mp4 output.mp4`. Works on macOS / Linux / Windows (WSL), no GPU required. MIT licensed.
+<p align="right"><b>English</b> | <a href="README.zh-CN.md">简体中文</a></p>
 
-![talkbeauty 调参页面](docs/tune_ui_preview.png)
+**Tune your look once. Let your AI apply it forever.**
 
----
+`talkbeauty` is a lightweight, CPU-only beauty and color toolkit for talking-head videos, built for AI-agent editing pipelines. Open a local web page, drag a few sliders while comparing **Before / After** in real time, and save the result as your personal profile. From then on, whenever you hand a raw clip to your AI, it applies *your* look with a single command:
 
-## 🤖 一键让你的 AI 安装（复制下面这段发给你的 AI）
-
-把下面这段话直接发给 **Claude Code / Cursor / Codex / Grok Bot** 等任意 AI 助手：
-
-```text
-请帮我安装并配置 talkbeauty 口播美颜工具：
-1. git clone https://github.com/xiaoxiaostudy/talkbeauty.git 并进入目录
-2. 创建虚拟环境并安装：python3 -m venv .venv && source .venv/bin/activate && pip install .
-   （如果系统没有 ffmpeg，请先帮我安装 ffmpeg）
-3. 用我的一段口播原片启动调参页面：talkbeauty tune <我的口播原片.mp4>
-4. 告诉我在浏览器里打开的地址，我自己拖动滑块调出喜欢的美颜效果，并点击「保存为我的专属美颜配置」
-5. 我保存好之后，请运行 talkbeauty profile show default 确认配置已保存；
-   以后我发给你任何口播原片，都先运行 talkbeauty apply <原片.mp4> <美颜后.mp4> 一键套用我的专属美颜参数，再进入后续剪辑。
+```bash
+talkbeauty apply input.mp4 output.mp4
 ```
 
-> 如果你已经把视频路径告诉 AI，它会自动替换 `<我的口播原片.mp4>`。
+Works on macOS, Linux and Windows (WSL). No GPU required. MIT licensed. The tuning page is **bilingual (English / 中文)** and switches automatically with your browser language.
+
+![talkbeauty tuning UI (English)](docs/tune_ui_preview_en.png)
 
 ---
 
-## ✨ 三步工作流
+## 🤖 Copy this prompt to your AI
 
-| 步骤 | 谁来做 | 做什么 |
+Paste this into **Claude Code, Cursor, Codex, Grok Bot** or any other AI coding assistant:
+
+```text
+Please install and set up talkbeauty, a talking-head video beauty tool:
+1. git clone https://github.com/xiaoxiaostudy/talkbeauty.git and cd into the folder.
+2. Create a virtual environment and install: python3 -m venv .venv && source .venv/bin/activate && pip install .
+   (If ffmpeg is not installed, please install it for me.)
+3. Start the tuning page with one of my talking-head clips: talkbeauty tune <my_talking_head_video.mp4> --lang en
+4. Tell me the URL it opened. I will drag the sliders to find the beauty look I like, then click "Save as My Beauty Profile".
+5. After I tell you I've saved it, run talkbeauty profile show default to confirm the profile was saved.
+   From now on, whenever I send you a raw talking-head clip, first run talkbeauty apply <raw.mp4> <beauty.mp4> to apply my saved beauty settings, then continue with the rest of the edit.
+```
+
+> If you already told your AI where the video is, it will fill in `<my_talking_head_video.mp4>` for you.
+
+---
+
+## ✨ 3-step workflow
+
+| Step | Who | What happens |
 | --- | --- | --- |
-| **1. AI 安装** | 你的 AI | `git clone` + `pip install .`，模型已内置，离线可用 |
-| **2. 网页调参并保存** | 你 | `talkbeauty tune 原片.mp4` 打开调参页，拖滑块实时对比「原片 / 美颜后」，点 **「保存为我的专属美颜配置」** |
-| **3. 以后一键套用** | 你的 AI | 你只要把原片发给 AI 说一句「美颜一下」，AI 运行 `talkbeauty apply 原片.mp4 美颜后.mp4` 即可套用你保存的参数 |
+| **1. AI installs it** | Your AI | `git clone` + `pip install .`. The face model is bundled, so it works offline. |
+| **2. Tune and save in the browser** | You | `talkbeauty tune raw.mp4` opens the tuning page. Compare Before / After live, adjust the sliders, then click **"Save as My Beauty Profile"**. |
+| **3. One-click apply from then on** | Your AI | Send your raw clip and say "beautify this". Your AI runs `talkbeauty apply raw.mp4 beauty.mp4` with your saved settings. |
 
 ---
 
-## 📦 安装
+## 📦 Install
 
-需要 **Python ≥ 3.10** 和 **ffmpeg**（macOS：`brew install ffmpeg`；Ubuntu/Debian：`sudo apt install ffmpeg`）。
+Requires **Python ≥ 3.10** and **ffmpeg** (macOS: `brew install ffmpeg`; Ubuntu/Debian: `sudo apt install ffmpeg`).
 
 ```bash
 git clone https://github.com/xiaoxiaostudy/talkbeauty.git
@@ -48,83 +58,83 @@ pip install .
 talkbeauty --help
 ```
 
-也可以直接从 Git 安装：
+Or install directly from GitHub:
 
 ```bash
 pip install "git+https://github.com/xiaoxiaostudy/talkbeauty.git"
 ```
 
-MediaPipe 人脸关键点模型 `face_landmarker.task`（约 3.7 MB）已打包在 `src/talkbeauty/models/` 内，安装后**无需联网下载**，国内网络也不会卡在 Google 存储下载上。
+The MediaPipe face-landmark model `face_landmarker.task` (~3.7 MB) is bundled in `src/talkbeauty/models/`, so nothing is downloaded at runtime.
 
 ---
 
-## 🎛 网页调参页面 `talkbeauty tune`
+## 🎛 Visual tuning page: `talkbeauty tune`
 
 ```bash
-talkbeauty tune my_video.mp4              # 打开 http://127.0.0.1:8765/
-talkbeauty tune my_video.mp4 --port 9000  # 指定端口
-talkbeauty tune photo.jpg --no-browser   # 也可以用一张截图；不自动打开浏览器
-talkbeauty tune                          # 不带文件启动，之后在页面里拖入视频/图片
+talkbeauty tune my_video.mp4                # opens http://127.0.0.1:8765/
+talkbeauty tune my_video.mp4 --lang en      # UI language: auto (default) | en | zh
+talkbeauty tune my_video.mp4 --port 9000    # choose a port
+talkbeauty tune photo.jpg --no-browser     # a screenshot works too; don't open a browser
+talkbeauty tune                            # start empty, then drop a video/image onto the page
 ```
 
-页面功能：
+- **Language toggle**: use the **EN / 中文** switch in the top-right corner. By default the page follows your browser language (Chinese browsers get 中文, everything else gets English), and your choice is remembered. `--lang en` or `--lang zh` sets the starting language explicitly.
+- **Representative frames**: 5 frames are sampled across the clip (Start / Early / Mid / Late / End, preferring frames with a detected face) so you can check the look under different lighting. You can also drag a local image or short video onto the page.
+- **Before / After split slider**: drag the vertical divider to compare the original (left) with the beautified result (right), or switch between Before / Split / After views. The preview refreshes about 0.1 s after you move a slider.
+- **Quick presets**: Natural Clear `natural`, Warm Creator `warm`, Cool Minimal `cool`, Low-light Bright `bright`.
+- **✨ AI Auto-Tune**: analyzes brightness, color temperature, skin shine and blemishes, fills in recommended starting values, and explains why in English or Chinese.
+- **7 main sliders with live values**:
 
-- **代表帧切换**：自动从视频的开头 / 前段 / 中间 / 后段 / 结尾抽取 5 张代表帧（优先保留检测到人脸的帧），方便检查整段视频不同光线下的效果；也可以直接把本地图片或短视频拖进页面。
-- **原片 / 美颜后 分割对比**：拖动竖向分割线，实时对比左边「原片 Before」和右边「美颜后 After」；也可切换「原片 / 对比 / 美颜后」三种视图。拖动任意滑块后约 0.1 秒即刷新预览。
-- **快速预设**：自然清透 `natural`、暖调知识博主 `warm`、冷白极简 `cool`、暗光提气色 `bright`。
-- **✨ AI 自动推荐参数**：分析画面亮度、色温、油光和瑕疵，自动填入推荐起点参数，并用中文解释原因。
-- **7 个核心滑块（带实时数值）**：
-
-| 滑块 | 参数 | 范围 |
+| Slider | Parameter | Range |
 | --- | --- | --- |
-| 磨皮 Smooth | `smooth` | 0.0 – 1.0 |
-| 去痘/瑕疵 Blemish | `blemish` | 0.0 – 1.0 |
-| 去油光 Deshine | `deshine` | 0.0 – 1.0 |
-| 提亮/美白 Whiten | `whiten` | 0.0 – 1.0 |
-| 色温 Tone | `warmth`（负=冷白，正=暖调） | -1.0 – 1.0 |
-| 轻度瘦脸 Slim | `slim` | 0.0 – 0.5 |
-| 轻度大眼 Eye | `eye` | 0.0 – 0.5 |
+| Smooth | `smooth` | 0.0 – 1.0 |
+| Blemish | `blemish` | 0.0 – 1.0 |
+| Deshine | `deshine` | 0.0 – 1.0 |
+| Whiten | `whiten` | 0.0 – 1.0 |
+| Tone (color temperature) | `warmth` (negative = cooler, positive = warmer) | -1.0 – 1.0 |
+| Slim | `slim` | 0.0 – 0.5 |
+| Eye | `eye` | 0.0 – 0.5 |
 
-  「进阶调色」里还有曝光 `exposure`、匀肤 `tone`、对比度 `contrast`、饱和度 `saturation` 和「戴眼镜保护镜框」。
-- **💾 保存为我的专属美颜配置**：输入配置名（默认 `default`），点击保存，立即写入 `~/.talkbeauty/profiles/<名称>.json`，页面显示以后一键套用的命令 `talkbeauty apply input.mp4 output.mp4`。
+  **Advanced grading** adds exposure `exposure`, skin evenness `tone`, contrast `contrast`, saturation `saturation`, and "Protect glasses frames".
+- **💾 Save as My Beauty Profile**: type a profile name (default `default`) and click Save. It writes `~/.talkbeauty/profiles/<name>.json` and shows the one-line command to reuse it: `talkbeauty apply input.mp4 output.mp4`.
 
-调参服务只监听本机 `127.0.0.1`，不会暴露到局域网。按 `Ctrl+C` 关闭。
+The tuning server only listens on `127.0.0.1`. Press `Ctrl+C` to stop it.
 
 ---
 
-## 💾 专属配置与一键套用
+## 💾 Profiles and one-click apply
 
-配置保存在 `~/.talkbeauty/`：
+Profiles live in `~/.talkbeauty/`:
 
 ```text
-~/.talkbeauty/config.json            # 记录当前默认配置名
-~/.talkbeauty/profiles/default.json  # 你的专属美颜参数
-~/.talkbeauty/profiles/<name>.json   # 其他命名配置（如 直播、户外）
+~/.talkbeauty/config.json            # which profile is the default
+~/.talkbeauty/profiles/default.json  # your personal beauty settings
+~/.talkbeauty/profiles/<name>.json   # additional named profiles (e.g. studio, outdoor)
 ```
 
-（可用环境变量 `TALKBEAUTY_HOME` 改到其他目录。）
+(Set `TALKBEAUTY_HOME` to store them somewhere else.)
 
 ```bash
-# 一键套用默认配置（AI 最常用的一条命令）
+# Apply your default profile (the command your AI will use most)
 talkbeauty apply raw.mp4 beauty.mp4
 
-# 套用指定配置，或临时微调某个参数
-talkbeauty apply raw.mp4 beauty.mp4 --profile 直播
+# Apply a named profile, or tweak one parameter for this clip
+talkbeauty apply raw.mp4 beauty.mp4 --profile studio
 talkbeauty apply raw.mp4 beauty.mp4 --deshine 0.65
 
-# 管理配置
-talkbeauty profile list                       # 列出所有配置并标出默认
-talkbeauty profile show [name]                # 查看某个配置的 JSON 参数
+# Manage profiles
+talkbeauty profile list                       # list profiles and mark the default
+talkbeauty profile show [name]                # print a profile's JSON parameters
 talkbeauty profile save default --smooth 0.4 --deshine 0.55 --slim 0.15
-talkbeauty profile save warm2 --preset warm   # 从预设创建
-talkbeauty profile save mine --from-json report.json   # 从 analyze 报告创建
-talkbeauty profile set-default 直播            # 切换默认配置
+talkbeauty profile save warm2 --preset warm   # create from a preset
+talkbeauty profile save mine --from-json report.json   # create from an analyze report
+talkbeauty profile set-default studio         # change the default profile
 talkbeauty profile delete warm2
 ```
 
-如果还没有保存任何配置，`talkbeauty apply` 会停止并提示先运行 `talkbeauty tune`；也可以加 `--fallback auto`（改用 AI 自动调参）或 `--fallback natural`（改用 natural 预设）。
+If no profile has been saved yet, `talkbeauty apply` stops and tells you to run `talkbeauty tune` first. You can also add `--fallback auto` (use AI auto-tuning) or `--fallback natural` (use the natural preset).
 
-`process` 同样支持 `--profile`：
+`process` accepts `--profile` too:
 
 ```bash
 talkbeauty process raw.mp4 beauty.mp4 --profile default
@@ -132,45 +142,59 @@ talkbeauty process raw.mp4 beauty.mp4 --profile default
 
 ---
 
-## 🧠 核心能力（全部保留）
+## 🧠 Features
 
-- **智能人脸与皮肤遮罩**：基于 MediaPipe 478 关键点构建羽化皮肤遮罩，严格避开眼睛、眉毛、嘴唇、鼻孔（可选 `--exclude-glasses` 避开眼镜框）。
-- **高低频分离磨皮 + 去痘去瑕**（`--smooth`, `--blemish`）：抹平中频痘印和肤色不均，保留真实皮肤微纹理。
-- **去油光**（`--deshine`）：识别额头、鼻梁、两颊的高亮低饱和反光区，拉回周围自然肤色。
-- **匀肤提气色**（`--whiten`, `--tone`）。
-- **轻度瘦脸 & 大眼（带自适应时间防抖）**（`--slim`, `--eye`）。
-- **4 套口播滤镜预设**（`--preset natural|warm|cool|bright`）。
-- **AI 自动分析调参**（`analyze` & `process --auto`）。
-- **原声音频无损复制**：输出 H.264 (`yuv420p`, `+faststart`) + 原 AAC 音频直接 copy。
+- **Smart face and skin mask**: a feathered skin mask built from MediaPipe's 478 face landmarks, covering the face and upper neck while protecting eyes, eyebrows, lips and nostrils (add `--exclude-glasses` to protect glasses frames).
+- **Frequency-separated smoothing + blemish removal** (`--smooth`, `--blemish`): softens mid-frequency spots and uneven tone while keeping real skin texture, so it never looks plastic.
+- **De-shine** (`--deshine`): finds bright, low-saturation glare on the forehead, nose bridge and cheeks and blends it back to the surrounding skin tone.
+- **Brighten and even skin tone** (`--whiten`, `--tone`).
+- **Subtle face slimming and eye enlargement with temporal stabilization** (`--slim`, `--eye`).
+- **4 talking-head presets** (`--preset natural|warm|cool|bright`).
+- **AI auto-analysis and tuning** (`analyze` and `process --auto`), with diagnostics in English (`--lang en`) or Chinese.
+- **Lossless original audio**: outputs H.264 (`yuv420p`, `+faststart`) and copies the original AAC audio untouched.
 
-### AI 自动分析
+### Presets
+
+| Preset | Look |
+| --- | --- |
+| `natural` | Natural clear: light smoothing, de-shine, subtle brightening, natural skin tone (everyday default) |
+| `warm` | Warm creator: soft warm light, fine texture, low-contrast cinematic feel |
+| `cool` | Cool minimal: clean cool-white skin, crisp highlights, sharp contrast |
+| `bright` | Low-light bright: for dim, yellowish indoor footage |
+
+### AI auto-analysis
+
 ```bash
 talkbeauty analyze raw.mp4 --out-json report.json --preview preview.jpg
+talkbeauty analyze raw.mp4 --lang en     # English diagnostic reasons (Chinese by default)
 talkbeauty process raw.mp4 clean.mp4 --auto
 talkbeauty process raw.mp4 clean.mp4 --params report.json
 talkbeauty process raw.mp4 clean.mp4 --preset natural --smooth 0.4 --deshine 0.5 --slim 0.15 --eye 0.1
 talkbeauty presets
 ```
 
-## 常用参数速查
-| 参数 | 范围 | 说明 |
-| --- | --- | --- |
-| `--preset` | `natural` / `warm` / `cool` / `bright` | 4 套口播场景滤镜预设 |
-| `--smooth` | `0.0 .. 1.0` | 高低频分离磨皮（保留皮肤纹理） |
-| `--blemish` | `0.0 .. 1.0` | 局部痘印/泛红瑕疵抑制 |
-| `--deshine` | `0.0 .. 1.0` | T 区/额头/鼻梁去油光 |
-| `--whiten` | `0.0 .. 1.0` | 皮肤柔和提亮去黄 |
-| `--tone` | `0.0 .. 1.0` | 肤色均匀度调整 |
-| `--slim` | `0.0 .. 1.0` | 轻度瘦脸（带帧间防抖） |
-| `--eye` | `0.0 .. 1.0` | 轻度大眼（带帧间防抖） |
-| `--exposure` | `-1.0 .. 1.0` | 全局曝光微调 |
-| `--warmth` | `-1.0 .. 1.0` | 全局色温（负=清冷去黄，正=暖调） |
-| `--contrast` | `-1.0 .. 1.0` | 全局对比度 |
-| `--saturation` | `-1.0 .. 1.0` | 全局自然饱和度 |
-| `--exclude-glasses` | flag | 戴眼镜时增加镜框与鼻梁保护区 |
+## CLI parameter reference
 
-## 给 AI Agent 的说明
-见 [SKILL.md](SKILL.md)。
+| Parameter | Range | Description |
+| --- | --- | --- |
+| `--preset` | `natural` / `warm` / `cool` / `bright` | Talking-head look presets |
+| `--smooth` | `0.0 .. 1.0` | Frequency-separated skin smoothing (keeps texture) |
+| `--blemish` | `0.0 .. 1.0` | Blemish / redness spot suppression |
+| `--deshine` | `0.0 .. 1.0` | De-shine for T-zone / forehead / nose bridge |
+| `--whiten` | `0.0 .. 1.0` | Gentle skin brightening |
+| `--tone` | `0.0 .. 1.0` | Skin tone evening |
+| `--slim` | `0.0 .. 1.0` | Subtle face slimming (temporally stabilized) |
+| `--eye` | `0.0 .. 1.0` | Subtle eye enlargement (temporally stabilized) |
+| `--exposure` | `-1.0 .. 1.0` | Global exposure |
+| `--warmth` | `-1.0 .. 1.0` | Global color temperature (negative = cooler, positive = warmer) |
+| `--contrast` | `-1.0 .. 1.0` | Global contrast |
+| `--saturation` | `-1.0 .. 1.0` | Global saturation |
+| `--exclude-glasses` | flag | Extra protection around glasses frames and nose bridge |
+
+## For AI agents
+
+See [SKILL.md](SKILL.md) (English + 中文).
 
 ## License
+
 [MIT](LICENSE) © 2026 Xiaoxiao Wang

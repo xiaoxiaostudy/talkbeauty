@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+<!-- server-injected initial language: __TALKBEAUTY_LANG__ -->
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -118,6 +119,10 @@
 
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: #0f172a; border: 1px solid rgba(52,211,153,.5); color: #d1fae5; padding: 12px 18px; border-radius: 12px; font-size: 13px; box-shadow: 0 12px 40px rgba(0,0,0,.5); z-index: 50; max-width: 90vw; }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .header-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lang-toggle { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); flex: none; }
+  .lang-toggle button { background: transparent; color: var(--muted); border: 0; padding: 6px 12px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .lang-toggle button.active { background: linear-gradient(135deg, var(--accent), #5b8cff); color: #fff; }
   #toast.err { border-color: rgba(248,113,113,.6); color: #fecaca; }
 </style>
 </head>
@@ -126,11 +131,17 @@
   <div class="brand">
     <div class="logo">tb</div>
     <div>
-      <h1>talkbeauty 调参台<span>Talking-head Beauty Studio</span></h1>
-      <p>拖动滑块实时对比 · 保存专属配置 · 以后让 AI 一键套用</p>
+      <h1><span id="tTitle">talkbeauty 调参台</span><span id="tSubtitle">Talking-head Beauty Studio</span></h1>
+      <p id="tTagline">拖动滑块实时对比 · 保存专属配置 · 以后让 AI 一键套用</p>
     </div>
   </div>
-  <div class="src-pill" id="srcPill">未载入素材 <span>No media</span></div>
+  <div class="header-right">
+    <div class="src-pill" id="srcPill">未载入素材 <span>No media</span></div>
+    <div class="lang-toggle" id="langToggle" role="group" aria-label="Language">
+      <button data-lang="en" id="langEn">EN</button>
+      <button data-lang="zh" id="langZh">中文</button>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -138,9 +149,9 @@
     <div class="stage-top">
       <div class="frames" id="frames"></div>
       <div class="view-toggle" id="viewToggle">
-        <button data-mode="before">原片 Before</button>
-        <button data-mode="split" class="active">对比 Split</button>
-        <button data-mode="after">美颜后 After</button>
+        <button data-mode="before" id="tViewBefore">原片 Before</button>
+        <button data-mode="split" class="active" id="tViewSplit">对比 Split</button>
+        <button data-mode="after" id="tViewAfter">美颜后 After</button>
       </div>
     </div>
 
@@ -148,18 +159,18 @@
       <img id="beforeImg" alt="原片" />
       <img id="afterImg" alt="美颜后" />
       <div class="divider" id="divider"><div class="handle">⇔</div></div>
-      <div class="badge l">原片<small>Before</small></div>
-      <div class="badge r">美颜后<small>After</small></div>
+      <div class="badge l"><span id="tBadgeBefore">原片</span><small id="tBadgeBeforeSub">Before</small></div>
+      <div class="badge r"><span id="tBadgeAfter">美颜后</span><small id="tBadgeAfterSub">After</small></div>
       <div class="rendering" id="rendering">渲染中 Rendering…</div>
-      <div class="empty"><div><div style="font-size:34px">🎬</div><div>拖入一段口播视频或一张截图开始调参</div><small>Drop a talking-head video or image</small></div></div>
+      <div class="empty"><div><div style="font-size:34px">🎬</div><div id="tEmpty">拖入一段口播视频或一张截图开始调参</div><small id="tEmptySub">Drop a talking-head video or image</small></div></div>
     </div>
     <div class="hint">
-      <span>← 左右拖动分割线对比原片与美颜后 · Drag the divider to compare</span>
+      <span id="tHint">← 左右拖动分割线对比原片与美颜后 · Drag the divider to compare</span>
       <span id="renderInfo"></span>
     </div>
 
     <div class="drop" id="drop">
-      <span>📂 拖拽本地视频 / 图片到这里，或 <b>Upload</b> 更换测试素材（视频会自动抽取 5 张代表帧）</span>
+      <span id="tDrop">📂 拖拽本地视频 / 图片到这里，或 <b>Upload</b> 更换测试素材（视频会自动抽取 5 张代表帧）</span>
       <button id="pickBtn">选择文件 Choose file</button>
       <input type="file" id="fileInput" accept="video/*,image/*" hidden />
     </div>
@@ -167,29 +178,29 @@
 
   <aside class="side">
     <div class="card sec">
-      <h2>快速预设 <span>Quick Presets</span></h2>
+      <h2><span id="tPresets">快速预设</span> <span id="tPresetsSub">Quick Presets</span></h2>
       <div class="chips" id="presetChips"></div>
-      <button class="ai-btn" id="aiBtn">✨ AI 自动推荐参数<small>Auto-Tune</small></button>
+      <button class="ai-btn" id="aiBtn">✨ <span id="tAi">AI 自动推荐参数</span><small id="tAiSub">Auto-Tune</small></button>
       <div class="diag" id="diag"></div>
     </div>
 
     <div class="card sec">
-      <h2>美颜参数 <span>Beauty Parameters</span><button class="reset" id="resetBtn">恢复默认 reset</button></h2>
+      <h2><span id="tParams">美颜参数</span> <span id="tParamsSub">Beauty Parameters</span><button class="reset" id="resetBtn">恢复默认 reset</button></h2>
       <div id="sliders"></div>
       <details class="adv">
-        <summary>进阶调色 Advanced grading（曝光 / 匀肤 / 对比度 / 饱和度）</summary>
+        <summary id="tAdv">进阶调色 Advanced grading（曝光 / 匀肤 / 对比度 / 饱和度）</summary>
         <div id="advSliders"></div>
-        <label class="check"><input type="checkbox" id="glasses" /> 戴眼镜保护镜框 <span style="color:var(--muted);font-size:11px">Exclude glasses</span></label>
+        <label class="check"><input type="checkbox" id="glasses" /> <span id="tGlasses">戴眼镜保护镜框</span> <span id="tGlassesSub" style="color:var(--muted);font-size:11px">Exclude glasses</span></label>
       </details>
     </div>
 
     <div class="card sec">
-      <h2>保存配置 <span>Save Profile</span></h2>
+      <h2><span id="tSave">保存配置</span> <span id="tSaveSub">Save Profile</span></h2>
       <div class="save-row">
         <input id="profileName" value="default" placeholder="配置名称 profile name" />
         <button class="btn" id="loadProfileBtn" title="载入已保存的配置">载入 Load</button>
       </div>
-      <button class="save-btn" id="saveBtn">💾 保存为我的专属美颜配置<small>Save Profile</small></button>
+      <button class="save-btn" id="saveBtn">💾 <span id="tSaveBtn">保存为我的专属美颜配置</span><small id="tSaveBtnSub">Save Profile</small></button>
       <div class="cmd" id="cmdBox"><span id="cmdText"></span><button class="btn copy" id="copyBtn">复制 Copy</button></div>
       <div class="saved-path" id="savedPath"></div>
       <div class="profiles" id="profilesInfo"></div>
@@ -216,6 +227,144 @@ const ADV = [
   { key: "saturation", zh: "饱和度", en: "Saturation", min: -1, max: 1, step: 0.01 },
 ];
 const PRESET_ZH = { natural: "自然清透", warm: "暖调知识博主", cool: "冷白极简", bright: "暗光提气色" };
+const PRESET_EN = { natural: "Natural Clear", warm: "Warm Creator", cool: "Cool Minimal", bright: "Low-light Bright" };
+const SERVER_LANG = "__TALKBEAUTY_LANG__";
+const I18N = {
+  zh: {
+    docTitle: "talkbeauty · 口播美颜调参台",
+    title: "talkbeauty 调参台", subtitle: "Talking-head Beauty Studio",
+    tagline: "拖动滑块实时对比 · 保存专属配置 · 以后让 AI 一键套用",
+    noMedia: "未载入素材 No media", current: "当前素材",
+    viewBefore: "原片 Before", viewSplit: "对比 Split", viewAfter: "美颜后 After",
+    badgeBefore: "原片", badgeBeforeSub: "Before", badgeAfter: "美颜后", badgeAfterSub: "After",
+    rendering: "渲染中 Rendering…",
+    empty: "拖入一段口播视频或一张截图开始调参", emptySub: "Drop a talking-head video or image",
+    hint: "← 左右拖动分割线对比原片与美颜后 · Drag the divider to compare",
+    drop: "📂 拖拽本地视频 / 图片到这里，或 <b>Upload</b> 更换测试素材（视频会自动抽取 5 张代表帧）",
+    pick: "选择文件 Choose file",
+    presets: "快速预设", presetsSub: "Quick Presets",
+    ai: "AI 自动推荐参数", aiSub: "Auto-Tune", analyzing: "分析中 Analyzing…",
+    params: "美颜参数", paramsSub: "Beauty Parameters", reset: "恢复默认 reset",
+    adv: "进阶调色 Advanced grading（曝光 / 匀肤 / 对比度 / 饱和度）",
+    glasses: "戴眼镜保护镜框", glassesSub: "Exclude glasses",
+    save: "保存配置", saveSub: "Save Profile", namePh: "配置名称 profile name",
+    load: "载入 Load", loadTitle: "载入已保存的配置",
+    saveBtn: "保存为我的专属美颜配置", saveBtnSub: "Save Profile", copy: "复制 Copy",
+    renderMs: (ms) => "预览渲染 " + ms + " ms",
+    previewFail: "预览失败: ", aiFail: "AI 分析失败: ", saveFail: "保存失败: ", loadFail: "载入失败: ", uploadFail: "上传失败: ",
+    aiRec: "AI 推荐：",
+    savedPrefix: "已写入 ",
+    savedMsg: "已保存！以后让 AI 直接运行 talkbeauty apply 即可一键套用你的专属美颜参数",
+    loaded: (n) => "已载入配置 " + n, notFound: "未找到配置",
+    uploading: (n) => "正在上传并抽取代表帧… " + n,
+    uploaded: (n, k) => "已载入 " + n + "（" + k + " 帧）",
+    copied: "已复制命令",
+    noFace: " · 无人脸", image: "图片", frame: (i) => "帧 " + i,
+    savedList: "已保存配置 Saved: ", defaultTag: "（默认 default）", sep: "、",
+    noneSaved: "尚未保存任何配置 · 保存后 AI 即可一键套用",
+    frames: { "开头": "开头", "前段": "前段", "中间": "中间", "后段": "后段", "结尾": "结尾", "图片": "图片" },
+  },
+  en: {
+    docTitle: "talkbeauty · Talking-head Beauty Studio",
+    title: "talkbeauty Studio", subtitle: "Talking-head Beauty Tuning",
+    tagline: "Drag sliders for a live comparison · Save your profile · Let your AI apply it later",
+    noMedia: "No media loaded", current: "Current media",
+    viewBefore: "Before", viewSplit: "Split", viewAfter: "After",
+    badgeBefore: "Before", badgeBeforeSub: "", badgeAfter: "After", badgeAfterSub: "",
+    rendering: "Rendering…",
+    empty: "Drop a talking-head video or a screenshot to start tuning", emptySub: "",
+    hint: "← Drag the divider left or right to compare Before and After",
+    drop: "📂 Drag a local video or image here, or click <b>Upload</b> to change the sample (videos are split into 5 representative frames)",
+    pick: "Choose file",
+    presets: "Quick Presets", presetsSub: "",
+    ai: "AI Auto-Tune", aiSub: "", analyzing: "Analyzing…",
+    params: "Beauty Parameters", paramsSub: "", reset: "reset to default",
+    adv: "Advanced grading (exposure / skin evenness / contrast / saturation)",
+    glasses: "Protect glasses frames", glassesSub: "",
+    save: "Save Profile", saveSub: "", namePh: "Profile name",
+    load: "Load", loadTitle: "Load a saved profile",
+    saveBtn: "Save as My Beauty Profile", saveBtnSub: "", copy: "Copy",
+    renderMs: (ms) => "Preview rendered in " + ms + " ms",
+    previewFail: "Preview failed: ", aiFail: "AI analysis failed: ", saveFail: "Save failed: ", loadFail: "Load failed: ", uploadFail: "Upload failed: ",
+    aiRec: "AI recommends: ",
+    savedPrefix: "Written to ",
+    savedMsg: "Saved! From now on, just have your AI run talkbeauty apply to use your personal beauty settings.",
+    loaded: (n) => "Loaded profile " + n, notFound: "Profile not found",
+    uploading: (n) => "Uploading and extracting frames… " + n,
+    uploaded: (n, k) => "Loaded " + n + " (" + k + (k === 1 ? " frame)" : " frames)"),
+    copied: "Command copied",
+    noFace: " · no face", image: "image", frame: (i) => "Frame " + i,
+    savedList: "Saved profiles: ", defaultTag: " (default)", sep: ", ",
+    noneSaved: "No profile saved yet · after saving, your AI can apply it in one step",
+    frames: { "开头": "Start", "前段": "Early", "中间": "Mid", "后段": "Late", "结尾": "End", "图片": "Image" },
+  },
+};
+
+function detectLang() {
+  if (SERVER_LANG === "en" || SERVER_LANG === "zh") return SERVER_LANG;
+  try {
+    const saved = localStorage.getItem("talkbeauty_lang");
+    if (saved === "en" || saved === "zh") return saved;
+  } catch (e) {}
+  const nav = (navigator.language || navigator.userLanguage || "en").toLowerCase();
+  return nav.startsWith("zh") ? "zh" : "en";
+}
+let LANG = detectLang();
+let lastDiag = null;
+let lastSavedPath = null;
+let lastRenderMs = null;
+const t = () => I18N[LANG];
+
+function frameLabel(label) {
+  const map = t().frames;
+  if (map[label]) return map[label];
+  const m = /^帧 (\d+)$/.exec(label || "");
+  if (m) return t().frame(m[1]);
+  return label;
+}
+
+function applyLang() {
+  const L = t();
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+  document.title = L.docTitle;
+  $("beforeImg").alt = LANG === "zh" ? "原片" : "Before";
+  $("afterImg").alt = LANG === "zh" ? "美颜后" : "After";
+  const set = (id, val, html) => { const el = $(id); if (!el) return; if (html) el.innerHTML = val; else el.textContent = val; };
+  set("tTitle", L.title); set("tSubtitle", L.subtitle); set("tTagline", L.tagline);
+  set("tViewBefore", L.viewBefore); set("tViewSplit", L.viewSplit); set("tViewAfter", L.viewAfter);
+  set("tBadgeBefore", L.badgeBefore); set("tBadgeBeforeSub", L.badgeBeforeSub);
+  set("tBadgeAfter", L.badgeAfter); set("tBadgeAfterSub", L.badgeAfterSub);
+  $("tBadgeBeforeSub").style.display = L.badgeBeforeSub ? "" : "none";
+  $("tBadgeAfterSub").style.display = L.badgeAfterSub ? "" : "none";
+  set("rendering", L.rendering);
+  set("tEmpty", L.empty); set("tEmptySub", L.emptySub);
+  $("tEmptySub").style.display = L.emptySub ? "" : "none";
+  set("tHint", L.hint); set("tDrop", L.drop, true); set("pickBtn", L.pick);
+  set("tPresets", L.presets); set("tPresetsSub", L.presetsSub);
+  set("tAi", L.ai); set("tAiSub", L.aiSub);
+  set("tParams", L.params); set("tParamsSub", L.paramsSub); set("resetBtn", L.reset);
+  set("tAdv", L.adv); set("tGlasses", L.glasses); set("tGlassesSub", L.glassesSub);
+  set("tSave", L.save); set("tSaveSub", L.saveSub);
+  $("profileName").placeholder = L.namePh;
+  set("loadProfileBtn", L.load); $("loadProfileBtn").title = L.loadTitle;
+  set("tSaveBtn", L.saveBtn); set("tSaveBtnSub", L.saveBtnSub); set("copyBtn", L.copy);
+  ["tSubtitle","tPresetsSub","tAiSub","tParamsSub","tGlassesSub","tSaveSub","tSaveBtnSub"].forEach((id) => {
+    const el = $(id); if (el) el.style.display = el.textContent ? "" : "none";
+  });
+  document.querySelectorAll("#langToggle button").forEach((b) => b.classList.toggle("active", b.dataset.lang === LANG));
+  if (lastRenderMs !== null) $("renderInfo").textContent = L.renderMs(lastRenderMs);
+  if (lastSavedPath) $("savedPath").textContent = L.savedPrefix + lastSavedPath;
+  buildSliders();
+  syncSliders();
+  if (state) renderState(state);
+  if (lastDiag) renderDiag(lastDiag);
+}
+
+function setLang(lang, persist) {
+  LANG = lang === "zh" ? "zh" : "en";
+  if (persist) { try { localStorage.setItem("talkbeauty_lang", LANG); } catch (e) {} }
+  applyLang();
+}
 
 let state = null;
 let params = {};
@@ -241,7 +390,9 @@ function fmt(v, signed) {
 }
 
 function sliderHtml(s) {
-  return '<div class="slider"><div class="row"><label for="s_' + s.key + '">' + s.zh + '<span>' + s.en + '</span></label>' +
+  const primary = LANG === "zh" ? s.zh : s.en;
+  const secondary = LANG === "zh" ? '<span>' + s.en + '</span>' : '';
+  return '<div class="slider"><div class="row"><label for="s_' + s.key + '">' + primary + secondary + '</label>' +
     '<output id="o_' + s.key + '">0.00</output></div>' +
     '<input type="range" id="s_' + s.key + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" /></div>';
 }
@@ -259,7 +410,10 @@ function buildSliders() {
       schedulePreview();
     });
   });
-  $("glasses").addEventListener("change", (e) => { params.exclude_glasses = e.target.checked; schedulePreview(); });
+  if (!$("glasses").dataset.bound) {
+    $("glasses").dataset.bound = "1";
+    $("glasses").addEventListener("change", (e) => { params.exclude_glasses = e.target.checked; schedulePreview(); });
+  }
 }
 
 function syncSliders() {
@@ -300,9 +454,10 @@ async function renderPreview() {
     if (afterUrl) URL.revokeObjectURL(afterUrl);
     afterUrl = url;
     const ms = res.headers.get("X-Render-Ms");
-    $("renderInfo").textContent = ms ? ("预览渲染 " + Math.round(ms) + " ms") : "";
+    lastRenderMs = ms ? Math.round(ms) : null;
+    $("renderInfo").textContent = ms ? t().renderMs(lastRenderMs) : "";
   } catch (e) {
-    toast("预览失败: " + e.message, true);
+    toast(t().previewFail + e.message, true);
   } finally {
     if (seq === previewSeq) $("rendering").classList.remove("on");
   }
@@ -322,9 +477,9 @@ function renderState(st) {
   if (src.name) {
     const info = src.info || {};
     const extra = src.kind === "video" ? (info.width + "×" + info.height + " · " + (info.duration_sec || 0) + "s") : (info.width + "×" + info.height);
-    pill.innerHTML = "当前素材 <b>" + escapeHtml(src.name) + "</b> · " + extra;
+    pill.innerHTML = escapeHtml(t().current) + " <b>" + escapeHtml(src.name) + "</b> · " + extra;
   } else {
-    pill.textContent = "未载入素材 No media";
+    pill.textContent = t().noMedia;
   }
   const fr = $("frames");
   fr.innerHTML = "";
@@ -332,7 +487,7 @@ function renderState(st) {
     const b = document.createElement("button");
     b.className = "frame-chip";
     b.dataset.idx = f.index;
-    b.innerHTML = "<b>" + escapeHtml(f.label) + "</b><small>" + (src.kind === "video" ? f.time_sec.toFixed(1) + "s" : "image") + (f.has_face ? "" : " · 无人脸") + "</small>";
+    b.innerHTML = "<b>" + escapeHtml(frameLabel(f.label)) + "</b><small>" + (src.kind === "video" ? f.time_sec.toFixed(1) + "s" : t().image) + (f.has_face ? "" : t().noFace) + "</small>";
     b.onclick = () => showFrame(f.index);
     fr.appendChild(b);
   });
@@ -344,8 +499,10 @@ function renderState(st) {
     const b = document.createElement("button");
     b.className = "chip";
     b.dataset.preset = name;
-    b.innerHTML = "<b>" + (PRESET_ZH[name] || name) + "</b><small>" + name + "</small>";
-    b.title = st.presets[name].description || "";
+    b.innerHTML = LANG === "zh"
+      ? "<b>" + (PRESET_ZH[name] || name) + "</b><small>" + name + "</small>"
+      : "<b>" + (PRESET_EN[name] || name) + "</b><small>" + name + "</small>";
+    b.title = (LANG === "en" ? st.presets[name].description_en : st.presets[name].description) || "";
     b.onclick = () => {
       params = Object.assign({}, st.presets[name].params);
       activePreset = name;
@@ -356,8 +513,8 @@ function renderState(st) {
   });
 
   const ps = st.profiles || {};
-  const names = (ps.profiles || []).map((p) => p.name + (p.is_default ? "（默认 default）" : ""));
-  $("profilesInfo").textContent = names.length ? ("已保存配置 Saved: " + names.join("、")) : "尚未保存任何配置 · 保存后 AI 即可一键套用";
+  const names = (ps.profiles || []).map((p) => p.name + (p.is_default ? t().defaultTag : ""));
+  $("profilesInfo").textContent = names.length ? (t().savedList + names.join(t().sep)) : t().noneSaved;
 }
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -383,25 +540,40 @@ async function aiTune() {
   const btn = $("aiBtn");
   btn.disabled = true;
   const old = btn.innerHTML;
-  btn.innerHTML = "分析中 Analyzing…";
+  btn.innerHTML = t().analyzing;
   try {
-    const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: LANG }) });
     const j = await res.json();
     if (!res.ok || !j.ok) throw new Error(j.error || res.statusText);
     params = Object.assign({}, j.params);
     activePreset = null;
     syncSliders();
     schedulePreview(0);
-    const d = $("diag");
-    d.innerHTML = "<b>AI 推荐：" + escapeHtml(PRESET_ZH[j.recommended_preset] || "") + " " + escapeHtml(j.recommended_preset || "") + "</b> · " +
-      escapeHtml(j.preset_description || "") + "<ul>" + (j.diagnosis || []).map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul>";
-    d.classList.add("on");
+    lastDiag = j;
+    renderDiag(j);
   } catch (e) {
-    toast("AI 分析失败: " + e.message, true);
+    toast(t().aiFail + e.message, true);
   } finally {
     btn.disabled = false;
     btn.innerHTML = old;
   }
+}
+
+async function renderDiag(j) {
+  const d = $("diag");
+  let desc = j.preset_description || "";
+  let lines = j.diagnosis || [];
+  if (j.lang && j.lang !== LANG) {
+    try {
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: LANG }) });
+      const jj = await res.json();
+      if (res.ok && jj.ok) { desc = jj.preset_description || ""; lines = jj.diagnosis || []; lastDiag = jj; j = jj; }
+    } catch (e) {}
+  }
+  const pname = LANG === "zh" ? (PRESET_ZH[j.recommended_preset] || "") : (PRESET_EN[j.recommended_preset] || "");
+  d.innerHTML = "<b>" + escapeHtml(t().aiRec) + escapeHtml(pname) + " " + escapeHtml(j.recommended_preset || "") + "</b> · " +
+    escapeHtml(desc) + "<ul>" + lines.map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul>";
+  d.classList.add("on");
 }
 
 async function saveProfile() {
@@ -415,12 +587,13 @@ async function saveProfile() {
     if (!res.ok || !j.ok) throw new Error(j.error || res.statusText);
     $("cmdText").textContent = j.command;
     $("cmdBox").classList.add("on");
-    $("savedPath").textContent = "已写入 " + j.path;
-    toast(j.message);
+    lastSavedPath = j.path;
+    $("savedPath").textContent = t().savedPrefix + j.path;
+    toast(LANG === "en" ? (j.message_en || t().savedMsg) : (j.message || t().savedMsg));
     const st = await (await fetch("/api/state")).json();
     renderState(st);
   } catch (e) {
-    toast("保存失败: " + e.message, true);
+    toast(t().saveFail + e.message, true);
   }
 }
 
@@ -429,20 +602,20 @@ async function loadProfile() {
   try {
     const res = await fetch("/api/profile?name=" + encodeURIComponent(name));
     const j = await res.json();
-    if (!res.ok || !j.ok) throw new Error(j.error || "未找到配置");
+    if (!res.ok || !j.ok) throw new Error(j.error || t().notFound);
     params = Object.assign({}, j.profile.params);
     activePreset = null;
     syncSliders();
     schedulePreview(0);
-    toast("已载入配置 " + name);
+    toast(t().loaded(name));
   } catch (e) {
-    toast("载入失败: " + e.message, true);
+    toast(t().loadFail + e.message, true);
   }
 }
 
 async function uploadFile(file) {
   if (!file) return;
-  toast("正在上传并抽取代表帧… " + file.name);
+  toast(t().uploading(file.name));
   try {
     const res = await fetch("/api/upload?filename=" + encodeURIComponent(file.name), { method: "POST", body: file });
     const j = await res.json();
@@ -451,9 +624,9 @@ async function uploadFile(file) {
     renderState(j);
     $("diag").classList.remove("on");
     if (j.frames && j.frames.length) showFrame(0);
-    toast("已载入 " + file.name + "（" + j.frames.length + " 帧）");
+    toast(t().uploaded(file.name, j.frames.length));
   } catch (e) {
-    toast("上传失败: " + e.message, true);
+    toast(t().uploadFail + e.message, true);
   }
 }
 
@@ -501,9 +674,10 @@ $("aiBtn").onclick = aiTune;
 $("saveBtn").onclick = saveProfile;
 $("loadProfileBtn").onclick = loadProfile;
 $("resetBtn").onclick = () => { params = Object.assign({}, state.default_params); activePreset = "natural"; syncSliders(); schedulePreview(0); };
-$("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("cmdText").textContent); toast("已复制命令"); } catch (e) { toast($("cmdText").textContent); } };
+$("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("cmdText").textContent); toast(t().copied); } catch (e) { toast($("cmdText").textContent); } };
 
-buildSliders();
+document.querySelectorAll("#langToggle button").forEach((b) => { b.onclick = () => setLang(b.dataset.lang, true); });
+applyLang();
 loadState(true);
 </script>
 </body>

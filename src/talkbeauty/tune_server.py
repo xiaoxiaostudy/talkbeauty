@@ -26,7 +26,7 @@ import cv2
 import numpy as np
 
 from . import profiles as profile_store
-from .analyzer import _measure_frame, _recommend_params, analyze_video
+from .analyzer import _measure_frame, _recommend_params, analyze_video, normalize_lang, preset_description
 from .beauty import apply_face_beauty
 from .color import apply_color_grade
 from .config import BeautyParams, PRESETS, PRESET_DESCRIPTIONS, get_preset
@@ -54,6 +54,8 @@ class TuneSession:
         self.source_kind: Optional[str] = None
         self.media_info: Dict[str, Any] = {}
         self.analysis_cache: Optional[Dict[str, Any]] = None
+        self.analysis_cache_key: Optional[Tuple[int, str]] = None
+        self.lang: str = "auto"
         self.upload_dir = Path(tempfile.mkdtemp(prefix="talkbeauty_tune_"))
         self.version = 0
 
@@ -216,9 +218,14 @@ class TuneSession:
                 for f in self.frames
             ],
             "presets": {
-                name: {"description": PRESET_DESCRIPTIONS[name], "params": p.to_dict()}
+                name: {
+                    "description": PRESET_DESCRIPTIONS[name],
+                    "description_en": preset_description(name, "en"),
+                    "params": p.to_dict(),
+                }
                 for name, p in PRESETS.items()
             },
+            "lang": self.lang,
             "default_params": get_preset("natural").to_dict(),
             "profiles": profile_store.summary(),
             "saved_default_profile": saved,
@@ -250,17 +257,19 @@ class TuneSession:
         return buf.tobytes()
 
     # ------------------------------------------------------------------ analyze
-    def analyze(self, idx: Optional[int] = None) -> Dict[str, Any]:
+    def analyze(self, idx: Optional[int] = None, lang: str = "zh") -> Dict[str, Any]:
+        lang = normalize_lang(lang)
         with self.lock:
             if not self.frames:
                 raise LookupError("No media loaded. Upload a video or image first.")
-            if idx is None and self.analysis_cache is not None:
+            cache_key = (self.version, lang)
+            if idx is None and self.analysis_cache is not None and self.analysis_cache_key == cache_key:
                 return self.analysis_cache
 
             report: Optional[Dict[str, Any]] = None
             if idx is None and self.source_kind == "video" and self.source_path is not None:
                 try:
-                    report = analyze_video(self.source_path, num_samples=5, model_path=self.model_path)
+                    report = analyze_video(self.source_path, num_samples=5, model_path=self.model_path, lang=lang)
                     if report.get("faces_sampled", 0) == 0:
                         report = None
                 except Exception:
@@ -281,9 +290,13 @@ class TuneSession:
                         "faces_sampled": 0,
                         "metrics": {},
                         "recommended_preset": "natural",
-                        "preset_description": PRESET_DESCRIPTIONS["natural"],
+                        "preset_description": preset_description("natural", lang),
                         "params": base.to_dict(),
-                        "diagnosis": ["未在所选画面中检测到人脸，已给出 natural 自然清透默认参数，可手动微调。"],
+                        "diagnosis": [
+                            "No face was detected in the selected frame(s); showing the default natural settings, which you can fine-tune manually."
+                            if lang == "en"
+                            else "未在所选画面中检测到人脸，已给出 natural 自然清透默认参数，可手动微调。"
+                        ],
                     }
                 else:
                     avg = {
@@ -294,19 +307,21 @@ class TuneSession:
                         "contrast_score": round(float(np.mean([m.contrast_score for m in metrics])), 4),
                         "face_width_ratio": round(float(np.mean([m.face_width_ratio for m in metrics])), 4),
                     }
-                    preset_name, params, diagnosis = _recommend_params(avg)
+                    preset_name, params, diagnosis = _recommend_params(avg, lang=lang)
                     report = {
                         "faces_sampled": len(metrics),
                         "metrics": avg,
                         "recommended_preset": preset_name,
-                        "preset_description": PRESET_DESCRIPTIONS[preset_name],
+                        "preset_description": preset_description(preset_name, lang),
                         "params": params.to_dict(),
                         "diagnosis": diagnosis,
                     }
             report = dict(report)
+            report["lang"] = lang
             report["scope"] = "frame" if idx is not None else "media"
             if idx is None:
                 self.analysis_cache = report
+                self.analysis_cache_key = cache_key
             return report
 
 
@@ -371,8 +386,11 @@ class TuneHandler(BaseHTTPRequestHandler):
         qs = urllib.parse.parse_qs(parsed.query)
         try:
             if path in ("/", "/index.html"):
-                html = (WEB_DIR / "index.html").read_bytes()
-                return self._send(200, html, "text/html; charset=utf-8")
+                html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+                qlang = (qs.get("lang") or [None])[0]
+                lang = qlang if qlang in ("en", "zh", "auto") else self.session.lang
+                html = html.replace("__TALKBEAUTY_LANG__", lang or "auto")
+                return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
             if path.startswith("/static/"):
                 rel = path[len("/static/"):]
                 target = (WEB_DIR / rel).resolve()
@@ -435,7 +453,8 @@ class TuneHandler(BaseHTTPRequestHandler):
                 data = self._read_json()
                 idx = data.get("frame", data.get("frame_index"))
                 idx = int(idx) if idx is not None and data.get("scope") == "frame" else None
-                report = self.session.analyze(idx)
+                lang = data.get("lang") or (qs.get("lang") or ["zh"])[0]
+                report = self.session.analyze(idx, lang=str(lang))
                 return self._json(200, {"ok": True, **report})
 
             if path == "/api/profile/save":
@@ -457,6 +476,7 @@ class TuneHandler(BaseHTTPRequestHandler):
                     "path": str(profile_store.profile_path(saved_name)),
                     "command": cmd,
                     "message": "已保存！以后让 AI 直接运行 talkbeauty apply 即可一键套用你的专属美颜参数",
+                    "message_en": "Saved! From now on, just have your AI run talkbeauty apply to use your personal beauty settings.",
                     "profiles": profile_store.summary(),
                 })
 
@@ -509,9 +529,11 @@ def run_tune_server(
     host: str = "127.0.0.1",
     open_browser: bool = True,
     model_path: Optional[str] = None,
+    lang: str = "auto",
 ) -> int:
     global SESSION
     SESSION = TuneSession(model_path=model_path)
+    SESSION.lang = lang if lang in ("auto", "en", "zh") else "auto"
     if media:
         print(f"[talkbeauty] 正在提取代表帧 / extracting frames from {media} ...", file=sys.stderr)
         SESSION.load_path(media)
