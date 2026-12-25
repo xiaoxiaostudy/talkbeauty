@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>talkbeauty · 口播美颜调参台</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg2: #11141b;
+    --panel: #151923;
+    --panel2: #1b2030;
+    --line: #262c3b;
+    --text: #e8ecf4;
+    --muted: #8b93a7;
+    --accent: #7c5cff;
+    --accent2: #22d3ee;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100vh; background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,.18), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(34,211,238,.10), transparent 60%),
+      var(--bg); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 28px; border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 20;
+    background: rgba(11,13,18,.75); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 6px 24px rgba(124,92,255,.35); }
+  .brand h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  .brand h1 span { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 8px; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .src-pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; background: var(--panel); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src-pill b { color: var(--text); font-weight: 600; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; padding: 20px 28px 32px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; padding: 14px; } }
+
+  .card { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line); border-radius: var(--radius); }
+  .stage-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .frames { display: flex; gap: 8px; flex-wrap: wrap; }
+  .frame-chip { border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 10px; padding: 6px 10px; cursor: pointer; font-size: 12px; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+  .frame-chip small { color: var(--muted); font-size: 10px; }
+  .frame-chip.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,92,255,.25) inset; background: rgba(124,92,255,.14); }
+  .view-toggle { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .view-toggle button { background: transparent; color: var(--muted); border: 0; padding: 7px 12px; cursor: pointer; font-size: 12px; }
+  .view-toggle button.active { background: var(--panel2); color: var(--text); }
+
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05060a; border-radius: 12px; overflow: hidden; user-select: none; touch-action: none; cursor: ew-resize; border: 1px solid #1d2230; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  #afterImg { clip-path: inset(0 0 0 60%); }
+  .stage.mode-before #afterImg { clip-path: inset(0 0 0 100%); }
+  .stage.mode-after #afterImg { clip-path: inset(0 0 0 0); }
+  .stage.mode-before .divider, .stage.mode-after .divider { display: none; }
+  .divider { position: absolute; top: 0; bottom: 0; left: 60%; width: 2px; background: rgba(255,255,255,.92); transform: translateX(-1px); box-shadow: 0 0 12px rgba(0,0,0,.6); }
+  .handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.45); font-size: 16px; }
+  .badge { position: absolute; top: 12px; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; backdrop-filter: blur(6px); }
+  .badge small { font-weight: 500; opacity: .75; margin-left: 4px; }
+  .badge.l { left: 12px; background: rgba(10,12,18,.72); border: 1px solid rgba(255,255,255,.12); }
+  .badge.r { right: 12px; background: rgba(124,92,255,.78); }
+  .rendering { position: absolute; bottom: 12px; right: 12px; font-size: 11px; color: #dbeafe; background: rgba(10,12,18,.7); padding: 4px 8px; border-radius: 6px; display: none; }
+  .rendering.on { display: block; }
+  .empty { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--muted); }
+  .stage.empty-on .empty { display: grid; }
+  .hint { color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  .drop { border: 1.5px dashed #333b50; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; transition: .15s; }
+  .drop.over { border-color: var(--accent2); background: rgba(34,211,238,.06); color: var(--text); }
+  .drop button, .btn { border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+  .drop button:hover, .btn:hover { border-color: #3a435c; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .sec { padding: 14px 16px; }
+  .sec h2 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: baseline; gap: 8px; }
+  .sec h2 span { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { text-align: left; border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+  .chip b { display: block; font-size: 13px; }
+  .chip small { color: var(--muted); font-size: 11px; }
+  .chip.active { border-color: var(--accent); background: rgba(124,92,255,.14); }
+  .ai-btn { width: 100%; margin-top: 10px; border: 0; border-radius: 11px; padding: 11px 12px; cursor: pointer; font-size: 14px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #7c5cff, #22d3ee); box-shadow: 0 8px 24px rgba(124,92,255,.28); }
+  .ai-btn small { font-weight: 500; opacity: .85; margin-left: 6px; }
+  .ai-btn:disabled { opacity: .6; cursor: progress; }
+  .diag { margin-top: 10px; display: none; background: rgba(34,211,238,.06); border: 1px solid rgba(34,211,238,.25); border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.6; }
+  .diag.on { display: block; }
+  .diag b { color: var(--accent2); }
+  .diag ul { margin: 4px 0 0; padding-left: 18px; color: #c9d3e6; }
+
+  .slider { margin: 12px 0; }
+  .slider .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .slider label { font-size: 13px; font-weight: 600; }
+  .slider label span { color: var(--muted); font-weight: 500; font-size: 11px; margin-left: 6px; }
+  .slider output { font-variant-numeric: tabular-nums; font-size: 12px; color: #c7d2fe; background: #0e1119; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; min-width: 46px; text-align: center; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--accent) var(--fill, 0%), #2a3042 var(--fill, 0%)); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); cursor: pointer; }
+  details.adv { margin-top: 6px; }
+  details.adv summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 10px; }
+  .reset { float: right; font-size: 11px; color: var(--muted); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+
+  .save-row { display: flex; gap: 8px; }
+  .save-row input { flex: 1; min-width: 0; background: #0e1119; border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 10px; font-size: 13px; }
+  .save-btn { width: 100%; margin-top: 10px; border: 0; border-radius: 11px; padding: 12px; cursor: pointer; font-size: 14px; font-weight: 700; color: #04130d; background: linear-gradient(135deg, #34d399, #a3e635); }
+  .save-btn small { font-weight: 500; opacity: .8; margin-left: 6px; }
+  .cmd { display: none; margin-top: 10px; background: #07090e; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: #a7f3d0; position: relative; }
+  .cmd.on { display: block; }
+  .cmd .copy { position: absolute; right: 8px; top: 7px; font-size: 11px; }
+  .saved-path { color: var(--muted); font-size: 11px; margin-top: 6px; word-break: break-all; }
+  .profiles { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: #0f172a; border: 1px solid rgba(52,211,153,.5); color: #d1fae5; padding: 12px 18px; border-radius: 12px; font-size: 13px; box-shadow: 0 12px 40px rgba(0,0,0,.5); z-index: 50; max-width: 90vw; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { border-color: rgba(248,113,113,.6); color: #fecaca; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">tb</div>
+    <div>
+      <h1>talkbeauty 调参台<span>Talking-head Beauty Studio</span></h1>
+      <p>拖动滑块实时对比 · 保存专属配置 · 以后让 AI 一键套用</p>
+    </div>
+  </div>
+  <div class="src-pill" id="srcPill">未载入素材 <span>No media</span></div>
+</header>
+
+<main>
+  <section class="card stage-card">
+    <div class="stage-top">
+      <div class="frames" id="frames"></div>
+      <div class="view-toggle" id="viewToggle">
+        <button data-mode="before">原片 Before</button>
+        <button data-mode="split" class="active">对比 Split</button>
+        <button data-mode="after">美颜后 After</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <img id="beforeImg" alt="原片" />
+      <img id="afterImg" alt="美颜后" />
+      <div class="divider" id="divider"><div class="handle">⇔</div></div>
+      <div class="badge l">原片<small>Before</small></div>
+      <div class="badge r">美颜后<small>After</small></div>
+      <div class="rendering" id="rendering">渲染中 Rendering…</div>
+      <div class="empty"><div><div style="font-size:34px">🎬</div><div>拖入一段口播视频或一张截图开始调参</div><small>Drop a talking-head video or image</small></div></div>
+    </div>
+    <div class="hint">
+      <span>← 左右拖动分割线对比原片与美颜后 · Drag the divider to compare</span>
+      <span id="renderInfo"></span>
+    </div>
+
+    <div class="drop" id="drop">
+      <span>📂 拖拽本地视频 / 图片到这里，或 <b>Upload</b> 更换测试素材（视频会自动抽取 5 张代表帧）</span>
+      <button id="pickBtn">选择文件 Choose file</button>
+      <input type="file" id="fileInput" accept="video/*,image/*" hidden />
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card sec">
+      <h2>快速预设 <span>Quick Presets</span></h2>
+      <div class="chips" id="presetChips"></div>
+      <button class="ai-btn" id="aiBtn">✨ AI 自动推荐参数<small>Auto-Tune</small></button>
+      <div class="diag" id="diag"></div>
+    </div>
+
+    <div class="card sec">
+      <h2>美颜参数 <span>Beauty Parameters</span><button class="reset" id="resetBtn">恢复默认 reset</button></h2>
+      <div id="sliders"></div>
+      <details class="adv">
+        <summary>进阶调色 Advanced grading（曝光 / 匀肤 / 对比度 / 饱和度）</summary>
+        <div id="advSliders"></div>
+        <label class="check"><input type="checkbox" id="glasses" /> 戴眼镜保护镜框 <span style="color:var(--muted);font-size:11px">Exclude glasses</span></label>
+      </details>
+    </div>
+
+    <div class="card sec">
+      <h2>保存配置 <span>Save Profile</span></h2>
+      <div class="save-row">
+        <input id="profileName" value="default" placeholder="配置名称 profile name" />
+        <button class="btn" id="loadProfileBtn" title="载入已保存的配置">载入 Load</button>
+      </div>
+      <button class="save-btn" id="saveBtn">💾 保存为我的专属美颜配置<small>Save Profile</small></button>
+      <div class="cmd" id="cmdBox"><span id="cmdText"></span><button class="btn copy" id="copyBtn">复制 Copy</button></div>
+      <div class="saved-path" id="savedPath"></div>
+      <div class="profiles" id="profilesInfo"></div>
+    </div>
+  </aside>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const MAIN = [
+  { key: "smooth",  zh: "磨皮",      en: "Smooth",  min: 0,  max: 1,   step: 0.01 },
+  { key: "blemish", zh: "去痘/瑕疵", en: "Blemish", min: 0,  max: 1,   step: 0.01 },
+  { key: "deshine", zh: "去油光",    en: "Deshine", min: 0,  max: 1,   step: 0.01 },
+  { key: "whiten",  zh: "提亮/美白", en: "Whiten",  min: 0,  max: 1,   step: 0.01 },
+  { key: "tone_ui", zh: "色温",      en: "Tone",    min: -1, max: 1,   step: 0.01, target: "warmth" },
+  { key: "slim",    zh: "轻度瘦脸",  en: "Slim",    min: 0,  max: 0.5, step: 0.01 },
+  { key: "eye",     zh: "轻度大眼",  en: "Eye",     min: 0,  max: 0.5, step: 0.01 },
+];
+const ADV = [
+  { key: "exposure",   zh: "曝光",   en: "Exposure",   min: -1, max: 1, step: 0.01 },
+  { key: "tone",       zh: "匀肤",   en: "Skin Even",  min: 0,  max: 1, step: 0.01 },
+  { key: "contrast",   zh: "对比度", en: "Contrast",   min: -1, max: 1, step: 0.01 },
+  { key: "saturation", zh: "饱和度", en: "Saturation", min: -1, max: 1, step: 0.01 },
+];
+const PRESET_ZH = { natural: "自然清透", warm: "暖调知识博主", cool: "冷白极简", bright: "暗光提气色" };
+
+let state = null;
+let params = {};
+let frameIdx = 0;
+let activePreset = null;
+let previewTimer = null;
+let previewSeq = 0;
+let afterUrl = null;
+
+const $ = (id) => document.getElementById(id);
+
+function toast(msg, err) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "on" + (err ? " err" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = ""; }, err ? 4500 : 5200);
+}
+
+function fmt(v, signed) {
+  const n = Number(v || 0);
+  return (signed && n > 0 ? "+" : "") + n.toFixed(2);
+}
+
+function sliderHtml(s) {
+  return '<div class="slider"><div class="row"><label for="s_' + s.key + '">' + s.zh + '<span>' + s.en + '</span></label>' +
+    '<output id="o_' + s.key + '">0.00</output></div>' +
+    '<input type="range" id="s_' + s.key + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" /></div>';
+}
+
+function buildSliders() {
+  $("sliders").innerHTML = MAIN.map(sliderHtml).join("");
+  $("advSliders").innerHTML = ADV.map(sliderHtml).join("");
+  [...MAIN, ...ADV].forEach((s) => {
+    $("s_" + s.key).addEventListener("input", (e) => {
+      const target = s.target || s.key;
+      params[target] = parseFloat(e.target.value);
+      if (target !== "preset") params.preset = params.preset || "custom";
+      activePreset = null;
+      syncSliders();
+      schedulePreview();
+    });
+  });
+  $("glasses").addEventListener("change", (e) => { params.exclude_glasses = e.target.checked; schedulePreview(); });
+}
+
+function syncSliders() {
+  [...MAIN, ...ADV].forEach((s) => {
+    const target = s.target || s.key;
+    const el = $("s_" + s.key);
+    let v = Number(params[target] ?? 0);
+    if (v > s.max) el.max = v; // allow saved values beyond slider default max
+    if (v < s.min) el.min = v;
+    el.value = v;
+    const pct = ((v - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100;
+    el.style.setProperty("--fill", pct + "%");
+    $("o_" + s.key).textContent = fmt(v, s.min < 0);
+  });
+  $("glasses").checked = !!params.exclude_glasses;
+  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.preset === activePreset));
+}
+
+function schedulePreview(delay = 110) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, delay);
+}
+
+async function renderPreview() {
+  if (!state || !state.frames.length) return;
+  const seq = ++previewSeq;
+  $("rendering").classList.add("on");
+  try {
+    const res = await fetch("/api/preview", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ frame: frameIdx, params }),
+    });
+    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error || res.statusText); }
+    const blob = await res.blob();
+    if (seq !== previewSeq) return;
+    const url = URL.createObjectURL(blob);
+    $("afterImg").src = url;
+    if (afterUrl) URL.revokeObjectURL(afterUrl);
+    afterUrl = url;
+    const ms = res.headers.get("X-Render-Ms");
+    $("renderInfo").textContent = ms ? ("预览渲染 " + Math.round(ms) + " ms") : "";
+  } catch (e) {
+    toast("预览失败: " + e.message, true);
+  } finally {
+    if (seq === previewSeq) $("rendering").classList.remove("on");
+  }
+}
+
+function showFrame(i) {
+  frameIdx = i;
+  $("beforeImg").src = "/api/frame?index=" + i + "&v=" + (state ? state.version : 0);
+  document.querySelectorAll(".frame-chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.idx) === i));
+  schedulePreview(0);
+}
+
+function renderState(st) {
+  state = st;
+  const src = st.source || {};
+  const pill = $("srcPill");
+  if (src.name) {
+    const info = src.info || {};
+    const extra = src.kind === "video" ? (info.width + "×" + info.height + " · " + (info.duration_sec || 0) + "s") : (info.width + "×" + info.height);
+    pill.innerHTML = "当前素材 <b>" + escapeHtml(src.name) + "</b> · " + extra;
+  } else {
+    pill.textContent = "未载入素材 No media";
+  }
+  const fr = $("frames");
+  fr.innerHTML = "";
+  (st.frames || []).forEach((f) => {
+    const b = document.createElement("button");
+    b.className = "frame-chip";
+    b.dataset.idx = f.index;
+    b.innerHTML = "<b>" + escapeHtml(f.label) + "</b><small>" + (src.kind === "video" ? f.time_sec.toFixed(1) + "s" : "image") + (f.has_face ? "" : " · 无人脸") + "</small>";
+    b.onclick = () => showFrame(f.index);
+    fr.appendChild(b);
+  });
+  $("stage").classList.toggle("empty-on", !(st.frames && st.frames.length));
+
+  const chips = $("presetChips");
+  chips.innerHTML = "";
+  Object.keys(st.presets || {}).forEach((name) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.dataset.preset = name;
+    b.innerHTML = "<b>" + (PRESET_ZH[name] || name) + "</b><small>" + name + "</small>";
+    b.title = st.presets[name].description || "";
+    b.onclick = () => {
+      params = Object.assign({}, st.presets[name].params);
+      activePreset = name;
+      syncSliders();
+      schedulePreview(0);
+    };
+    chips.appendChild(b);
+  });
+
+  const ps = st.profiles || {};
+  const names = (ps.profiles || []).map((p) => p.name + (p.is_default ? "（默认 default）" : ""));
+  $("profilesInfo").textContent = names.length ? ("已保存配置 Saved: " + names.join("、")) : "尚未保存任何配置 · 保存后 AI 即可一键套用";
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+async function loadState(initial) {
+  const res = await fetch("/api/state");
+  const st = await res.json();
+  renderState(st);
+  if (initial) {
+    if (st.saved_default_profile && st.saved_default_profile.params) {
+      params = Object.assign({}, st.saved_default_profile.params);
+      $("profileName").value = st.saved_default_profile.name || "default";
+    } else {
+      params = Object.assign({}, st.default_params);
+      activePreset = "natural";
+    }
+    syncSliders();
+  }
+  if (st.frames && st.frames.length) showFrame(Math.min(frameIdx, st.frames.length - 1));
+}
+
+async function aiTune() {
+  const btn = $("aiBtn");
+  btn.disabled = true;
+  const old = btn.innerHTML;
+  btn.innerHTML = "分析中 Analyzing…";
+  try {
+    const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || res.statusText);
+    params = Object.assign({}, j.params);
+    activePreset = null;
+    syncSliders();
+    schedulePreview(0);
+    const d = $("diag");
+    d.innerHTML = "<b>AI 推荐：" + escapeHtml(PRESET_ZH[j.recommended_preset] || "") + " " + escapeHtml(j.recommended_preset || "") + "</b> · " +
+      escapeHtml(j.preset_description || "") + "<ul>" + (j.diagnosis || []).map((x) => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul>";
+    d.classList.add("on");
+  } catch (e) {
+    toast("AI 分析失败: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+}
+
+async function saveProfile() {
+  const name = ($("profileName").value || "default").trim() || "default";
+  try {
+    const res = await fetch("/api/profile/save", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, params }),
+    });
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || res.statusText);
+    $("cmdText").textContent = j.command;
+    $("cmdBox").classList.add("on");
+    $("savedPath").textContent = "已写入 " + j.path;
+    toast(j.message);
+    const st = await (await fetch("/api/state")).json();
+    renderState(st);
+  } catch (e) {
+    toast("保存失败: " + e.message, true);
+  }
+}
+
+async function loadProfile() {
+  const name = ($("profileName").value || "default").trim() || "default";
+  try {
+    const res = await fetch("/api/profile?name=" + encodeURIComponent(name));
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || "未找到配置");
+    params = Object.assign({}, j.profile.params);
+    activePreset = null;
+    syncSliders();
+    schedulePreview(0);
+    toast("已载入配置 " + name);
+  } catch (e) {
+    toast("载入失败: " + e.message, true);
+  }
+}
+
+async function uploadFile(file) {
+  if (!file) return;
+  toast("正在上传并抽取代表帧… " + file.name);
+  try {
+    const res = await fetch("/api/upload?filename=" + encodeURIComponent(file.name), { method: "POST", body: file });
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || res.statusText);
+    frameIdx = 0;
+    renderState(j);
+    $("diag").classList.remove("on");
+    if (j.frames && j.frames.length) showFrame(0);
+    toast("已载入 " + file.name + "（" + j.frames.length + " 帧）");
+  } catch (e) {
+    toast("上传失败: " + e.message, true);
+  }
+}
+
+// Split divider dragging
+function setSplit(clientX) {
+  const stage = $("stage");
+  const r = stage.getBoundingClientRect();
+  let pct = ((clientX - r.left) / r.width) * 100;
+  pct = Math.max(0, Math.min(100, pct));
+  $("afterImg").style.clipPath = "inset(0 0 0 " + pct + "%)";
+  $("divider").style.left = pct + "%";
+}
+(function bindStage() {
+  const stage = $("stage");
+  let dragging = false;
+  stage.addEventListener("pointerdown", (e) => { dragging = true; stage.setPointerCapture(e.pointerId); setSplit(e.clientX); });
+  stage.addEventListener("pointermove", (e) => { if (dragging) setSplit(e.clientX); });
+  stage.addEventListener("pointerup", () => { dragging = false; });
+  stage.addEventListener("pointercancel", () => { dragging = false; });
+})();
+
+document.querySelectorAll("#viewToggle button").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll("#viewToggle button").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    const st = $("stage");
+    st.classList.remove("mode-before", "mode-after");
+    if (b.dataset.mode === "before") st.classList.add("mode-before");
+    if (b.dataset.mode === "after") st.classList.add("mode-after");
+    if (b.dataset.mode === "split") { $("afterImg").style.clipPath = "inset(0 0 0 60%)"; $("divider").style.left = "60%"; }
+  };
+});
+
+// Upload / drag-drop
+const drop = $("drop");
+$("pickBtn").onclick = () => $("fileInput").click();
+$("fileInput").onchange = (e) => uploadFile(e.target.files[0]);
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => uploadFile(e.dataTransfer.files[0]));
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => { e.preventDefault(); if (e.target !== drop && e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]); });
+
+$("aiBtn").onclick = aiTune;
+$("saveBtn").onclick = saveProfile;
+$("loadProfileBtn").onclick = loadProfile;
+$("resetBtn").onclick = () => { params = Object.assign({}, state.default_params); activePreset = "natural"; syncSliders(); schedulePreview(0); };
+$("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("cmdText").textContent); toast("已复制命令"); } catch (e) { toast($("cmdText").textContent); } };
+
+buildSliders();
+loadState(true);
+</script>
+</body>
+</html>
